@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Додати датчик — VibroGuard{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container form-page-container">
+        <div class="breadcrumb-row">
+            <a href="{% url 'sensor_list' %}" class="back-link">← Назад до моїх датчиків</a>
+        </div>
+
+        <div class="auth-card wide-card">
+            <div class="auth-header">
+                <div class="chip-icon blue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                        <line x1="12" y1="8" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                </div>
+                <h1>Додати новий датчик</h1>
+                <p>Прив'яжіть промисловий датчик до вашого акаунта за серійним номером на корпусі пристрою.</p>
+            </div>
+
+            <form method="post" class="auth-form" novalidate>
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <span class="field-error">{{ form.name.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <div class="label-with-action">
+                        <label for="{{ form.serial_number.id_for_label }}">{{ form.serial_number.label }}</label>
+                        <button type="button" class="link-btn" onclick="generateSerialNumber()">Згенерувати S/N</button>
+                    </div>
+                    {{ form.serial_number }}
+                    <span class="field-hint">Унікальний ідентифікатор, за яким плата датчика передаватиме дані на сервер.</span>
+                    {% if form.serial_number.errors %}
+                        <span class="field-error">{{ form.serial_number.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+                    {{ form.location }}
+                    {% if form.location.errors %}
+                        <span class="field-error">{{ form.location.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="two-cols-grid">
+                    <div class="form-group">
+                        <label for="{{ form.warning_threshold.id_for_label }}">{{ form.warning_threshold.label }}</label>
+                        {{ form.warning_threshold }}
+                        {% if form.warning_threshold.errors %}
+                            <span class="field-error">{{ form.warning_threshold.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.critical_threshold.id_for_label }}">{{ form.critical_threshold.label }}</label>
+                        {{ form.critical_threshold }}
+                        {% if form.critical_threshold.errors %}
+                            <span class="field-error">{{ form.critical_threshold.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    {{ form.generate_demo_data }}
+                    <span>{{ form.generate_demo_data.label }}</span>
+                </label>
+
+                <div class="form-actions-row">
+                    <a href="{% url 'sensor_list' %}" class="btn btn-secondary">Скасувати</a>
+                    <button type="submit" class="btn btn-primary">Зберегти та підключити датчик</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

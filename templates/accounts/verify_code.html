@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Підтвердження пошти — VibroGuard{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="chip-icon normal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                        <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                </div>
+                <h1>Підтвердження пошти</h1>
+                <p>
+                    Ми надіслали 6-значний код підтвердження на адресу
+                    <strong class="text-white">{{ verification.email }}</strong>
+                </p>
+            </div>
+
+            {% if is_console_email %}
+                <div class="dev-hint-box">
+                    <strong>Режим локальної розробки:</strong> оскільки SMTP ще не підключено, код підтвердження виведено у <strong>термінал (консоль сервера)</strong>, де запущено <code>runserver</code>.
+                </div>
+            {% endif %}
+
+            <form method="post" class="auth-form" novalidate>
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+                    {{ form.code }}
+                    {% if form.code.errors %}
+                        <span class="field-error">{{ form.code.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    {% if verification.purpose == 'register' %}
+                        Підтвердити та створити акаунт
+                    {% else %}
+                        Підтвердити вхід
+                    {% endif %}
+                </button>
+            </form>
+
+            <form method="post" action="{% url 'resend_code' %}" class="resend-form">
+                {% csrf_token %}
+                <span class="muted-text">Не отримали код?</span>
+                <button type="submit" class="link-btn">Надіслати повторно</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

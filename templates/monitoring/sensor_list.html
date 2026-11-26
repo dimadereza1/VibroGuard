@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Мої датчики — VibroGuard{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+        <div class="page-header-row">
+            <div>
+                <h1 class="page-title">Мої датчики</h1>
+                <p class="page-subtitle">Моніторинг обладнання в реальному часі</p>
+            </div>
+            <a href="{% url 'sensor_add' %}" class="btn btn-primary">
+                <span>+ Додати датчик</span>
+            </a>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-left-stripe {{ overall_state }}"></div>
+            <div class="summary-top">
+                <div class="status-icon-box {{ overall_state }}">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <div class="eyebrow">ЗАГАЛЬНИЙ СТАН ОБЛАДНАННЯ</div>
+                    <div class="summary-heading">{{ overall_label }}</div>
+                </div>
+            </div>
+            <div class="summary-stats">
+                <div class="stat-col">
+                    <div class="stat-val">{{ total_count }}</div>
+                    <div class="stat-lbl">Датчиків онлайн</div>
+                </div>
+                <div class="stat-col border-x">
+                    <div class="stat-val {% if critical_count > 0 %}text-red{% endif %}">{{ critical_count }}</div>
+                    <div class="stat-lbl">Аварія</div>
+                </div>
+                <div class="stat-col">
+                    <div class="stat-val {% if warning_count > 0 %}text-amber{% endif %}">{{ warning_count }}</div>
+                    <div class="stat-lbl">Попередження</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="list-header-row">
+            <div>
+                <h2 class="list-title">Підключене обладнання</h2>
+                <p class="list-sub">Натисніть на картку датчика для детальної телеметрії</p>
+            </div>
+            <div class="live-badge">
+                <span class="pulse-dot"></span>
+                <span>LIVE</span>
+            </div>
+        </div>
+
+        {% if sensors %}
+            <div class="sensors-grid">
+                {% for sensor in sensors %}
+                    <a href="{% url 'sensor_detail' sensor.pk %}" class="sensor-card state-{{ sensor.status_code }}">
+                        <div class="card-top-row">
+                            <div class="chip-icon {{ sensor.status_code }}">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                                    <rect x="9" y="9" width="6" height="6"></rect>
+                                    <line x1="9" y1="1" x2="9" y2="4"></line>
+                                    <line x1="15" y1="1" x2="15" y2="4"></line>
+                                    <line x1="9" y1="20" x2="9" y2="23"></line>
+                                    <line x1="15" y1="20" x2="15" y2="23"></line>
+                                    <line x1="20" y1="9" x2="23" y2="9"></line>
+                                    <line x1="20" y1="14" x2="23" y2="14"></line>
+                                    <line x1="1" y1="9" x2="4" y2="9"></line>
+                                    <line x1="1" y1="14" x2="4" y2="14"></line>
+                                </svg>
+                            </div>
+                            <span class="status-pill {{ sensor.status_code }}">
+                                <span class="dot"></span> {{ sensor.status_label }}
+                            </span>
+                        </div>
+
+                        <div class="sensor-title-row">
+                            <div>
+                                <h3 class="sensor-name">{{ sensor.name }}</h3>
+                                <p class="sensor-sub">{{ sensor.serial_number }} · {{ sensor.location }}</p>
+                            </div>
+                            <span class="chevron">›</span>
+                        </div>
+
+                        <div class="metric-block">
+                            <span class="eyebrow">ПОТОЧНА ВІБРАЦІЯ</span>
+                            <div class="big-metric text-state-{{ sensor.status_code }}">
+                                {{ sensor.vibration|floatformat:1 }} <small>мм/с</small>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill {{ sensor.status_code }}" style="width: {{ sensor.vibration_percent }}%;"></div>
+                                <div class="threshold-tick" style="left: {{ sensor.warning_marker_percent }}%;" title="Поріг попередження: {{ sensor.warning_threshold }} мм/с"></div>
+                            </div>
+                        </div>
+
+                        <div class="card-bottom-metrics">
+                            <div>
+                                <span class="mini-lbl">Напруга</span>
+                                <span class="mini-val">{{ sensor.voltage|floatformat:0 }} В</span>
+                            </div>
+                            <div>
+                                <span class="mini-lbl">Звук</span>
+                                <span class="mini-val">{{ sensor.sound_level|floatformat:0 }} дБ</span>
+                            </div>
+                            <div class="sparkline {{ sensor.status_code }}"></div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-card">
+                <div class="chip-icon blue lg">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                        <rect x="9" y="9" width="6" height="6"></rect>
+                    </svg>
+                </div>
+                <h3>У вас ще немає підключених датчиків</h3>
+                <p>Додайте свій перший промисловий датчик за його серійним номером, щоб розпочати моніторинг вібрації, напруги та звуку.</p>
+                <a href="{% url 'sensor_add' %}" class="btn btn-primary">+ Додати перший датчик</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ sensor.name }} — Телеметрія датчика{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="container">
+        <div class="breadcrumb-row">
+            <a href="{% url 'sensor_list' %}" class="back-link">← Назад до списку датчиків</a>
+            <a href="{% url 'sensor_add' %}" class="btn btn-primary btn-sm">+ Додати датчик</a>
+        </div>
+
+        <div class="detail-header-card state-{{ sensor.status_code }}">
+            <div class="detail-header-main">
+                <div class="chip-icon {{ sensor.status_code }} lg">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                        <rect x="9" y="9" width="6" height="6"></rect>
+                        <line x1="9" y1="1" x2="9" y2="4"></line>
+                        <line x1="15" y1="1" x2="15" y2="4"></line>
+                        <line x1="9" y1="20" x2="9" y2="23"></line>
+                        <line x1="15" y1="20" x2="15" y2="23"></line>
+                    </svg>
+                </div>
+                <div>
+                    <div class="detail-badges">
+                        <span class="status-pill {{ sensor.status_code }}">
+                            <span class="dot"></span> {{ sensor.status_label }}
+                        </span>
+                        <span class="serial-badge">ID: {{ sensor.serial_number }}</span>
+                    </div>
+                    <h1 class="detail-title">{{ sensor.name }}</h1>
+                    <p class="detail-sub">{{ sensor.location }} · Оновлено: {{ sensor.updated_at|date:"d.m.Y H:i:s" }}</p>
+                </div>
+            </div>
+
+            <div class="sim-controls">
+                <span class="eyebrow">ТЕСТ ТЕЛЕМЕТРІЇ:</span>
+                <div class="sim-buttons">
+                    <form method="post" action="{% url 'sensor_simulate' sensor.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="mode" value="normal">
+                        <button type="submit" class="btn btn-secondary btn-sm">Норма</button>
+                    </form>
+                    <form method="post" action="{% url 'sensor_simulate' sensor.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="mode" value="warning">
+                        <button type="submit" class="btn btn-secondary btn-sm">Попередження</button>
+                    </form>
+                    <form method="post" action="{% url 'sensor_simulate' sensor.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="mode" value="critical">
+                        <button type="submit" class="btn btn-secondary btn-sm">Аварія</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="telemetry-grid">
+            <div class="telemetry-card">
+                <div class="telemetry-top">
+                    <span class="eyebrow">ВІБРАЦІЯ</span>
+                    <span class="unit-tag">мм/с</span>
+                </div>
+                <div class="telemetry-value text-state-{{ sensor.status_code }}">
+                    {{ sensor.vibration|floatformat:1 }} <small>мм/с</small>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill {{ sensor.status_code }}" style="width: {{ sensor.vibration_percent }}%;"></div>
+                    <div class="threshold-tick" style="left: {{ sensor.warning_marker_percent }}%;"></div>
+                </div>
+                <div class="telemetry-foot">
+                    <span>Поріг уваги: {{ sensor.warning_threshold }} мм/с</span>
+                    <span>Аварія: {{ sensor.critical_threshold }} мм/с</span>
+                </div>
+            </div>
+
+            <div class="telemetry-card">
+                <div class="telemetry-top">
+                    <span class="eyebrow">НАПРУГА ЖИВЛЕННЯ</span>
+                    <span class="unit-tag">Вольти</span>
+                </div>
+                <div class="telemetry-value text-white">
+                    {{ sensor.voltage|floatformat:1 }} <small>В</small>
+                </div>
+                <div class="telemetry-foot">
+                    <span>Номінальний діапазон: 210 – 235 В</span>
+                </div>
+            </div>
+
+            <div class="telemetry-card">
+                <div class="telemetry-top">
+                    <span class="eyebrow">РІВЕНЬ ЗВУКУ</span>
+                    <span class="unit-tag">Децибели</span>
+                </div>
+                <div class="telemetry-value text-white">
+                    {{ sensor.sound_level|floatformat:1 }} <small>дБ</small>
+                </div>
+                <div class="telemetry-foot">
+                    <span>Акустичний фон вузла</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <h3>Динаміка показників</h3>
+                    <p>Останні зафіксовані вимірювання вібрації, напруги та звуку</p>
+                </div>
+            </div>
+            {% if recent_readings %}
+                <div class="chart-wrapper">
+                    <canvas id="telemetryChart"></canvas>
+                </div>
+            {% else %}
+                <p class="muted-text">Ще немає збереженої історії вимірювань. Натисніть кнопки тесту вище або надішліть дані через API.</p>
+            {% endif %}
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <h3>Підключення фізичного датчика (REST API)</h3>
+                    <p>Використовуйте ці параметри у прошивці ESP32 / Raspberry Pi для передачі реальних даних</p>
+                </div>
+            </div>
+            <div class="api-credentials">
+                <div class="cred-item">
+                    <span class="eyebrow">ENDPOINT (POST)</span>
+                    <code>{{ request.scheme }}://{{ request.get_host }}/api/telemetry/</code>
+                </div>
+                <div class="cred-item">
+                    <span class="eyebrow">SERIAL NUMBER</span>
+                    <code>{{ sensor.serial_number }}</code>
+                </div>
+                <div class="cred-item">
+                    <span class="eyebrow">API TOKEN</span>
+                    <code>{{ sensor.api_token }}</code>
+                </div>
+            </div>
+            <pre class="code-snippet">curl -X POST {{ request.scheme }}://{{ request.get_host }}/api/telemetry/ \
+  -H "Content-Type: application/json" \
+  -d '{"serial_number": "{{ sensor.serial_number }}", "api_token": "{{ sensor.api_token }}", "vibration": 2.6, "voltage": 221.4, "sound_level": 55.0}'</pre>
+        </div>
+
+        <div class="danger-zone">
+            <form method="post" action="{% url 'sensor_delete' sensor.pk %}" onsubmit="return confirm('Ви дійсно хочете видалити цей датчик?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Видалити датчик з акаунта</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if recent_readings %}
+<script>
+    const ctx = document.getElementById('telemetryChart').getContext('2d');
+    const labels = {{ chart_labels_json|safe }};
+    const vibrationData = {{ chart_vibration_json|safe }};
+    const voltageData = {{ chart_voltage_json|safe }};
+    const soundData = {{ chart_sound_json|safe }};
+
+    function getChartPalette() {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        return {
+            legendColor: isLight ? '#475569' : '#94A3B8',
+            tickColor: isLight ? '#475569' : '#94A3B8',
+            xTickColor: isLight ? '#64748B' : '#64748B',
+            gridColor: isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.05)'
+        };
+    }
+
+    const palette = getChartPalette();
+    const telemetryChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Вібрація (мм/с)',
+                    data: vibrationData,
+                    borderColor: '#10B981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                    borderWidth: 2.5,
+                    tension: 0.35,
+                    fill: true,
+                    yAxisID: 'y',
+                },
+                {
+                    label: 'Звук (дБ)',
+                    data: soundData,
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                    borderWidth: 2,
+                    tension: 0.35,
+                    yAxisID: 'y1',
+                },
+                {
+                    label: 'Напруга (В)',
+                    data: voltageData,
+                    borderColor: '#F59E0B',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.35,
+                    yAxisID: 'y1',
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    labels: { color: palette.legendColor, font: { family: 'Inter' } }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: palette.xTickColor },
+                    grid: { color: palette.gridColor }
+                },
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    title: { display: true, text: 'Вібрація (мм/с)', color: '#10B981' },
+                    ticks: { color: palette.tickColor },
+                    grid: { color: palette.gridColor }
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    title: { display: true, text: 'Напруга (В) / Звук (дБ)', color: palette.tickColor },
+                    ticks: { color: palette.tickColor },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+
+    window.addEventListener('vibroguard:themechange', function() {
+        const p = getChartPalette();
+        telemetryChart.options.plugins.legend.labels.color = p.legendColor;
+        telemetryChart.options.scales.x.ticks.color = p.xTickColor;
+        telemetryChart.options.scales.x.grid.color = p.gridColor;
+        telemetryChart.options.scales.y.ticks.color = p.tickColor;
+        telemetryChart.options.scales.y.grid.color = p.gridColor;
+        telemetryChart.options.scales.y1.title.color = p.tickColor;
+        telemetryChart.options.scales.y1.ticks.color = p.tickColor;
+        telemetryChart.update();
+    });
+</script>
+{% endif %}
+{% endblock %}
