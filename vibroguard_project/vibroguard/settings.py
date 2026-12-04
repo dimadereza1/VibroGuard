@@ -2,11 +2,15 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-vibroguard-iot-monitoring-secret-key-change-in-prod'
+SECRET_KEY = ''
 
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://parted-humongous-viable.ngrok-free.dev",
+]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -83,11 +87,11 @@ LOGOUT_REDIRECT_URL = '/'
 # Для реальної відправки через Gmail закоментуйте рядок нижче і розкоментуйте SMTP.
 # ==============================================================================
 # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'VibroGuard IoT <vibroguard.charizard@gmail.com>'
+DEFAULT_FROM_EMAIL = ''
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'vibroguard.charizard@gmail.com'
-EMAIL_HOST_PASSWORD = 'ecceqqlbitsregzm'
+EMAIL_HOST_USER = ''
+EMAIL_HOST_PASSWORD = ''
